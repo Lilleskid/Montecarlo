@@ -28,5 +28,10 @@ def propagate(rng: np.random.Generator, inputs: list[tuple], func: Callable, n_s
             values = rng.choice(item[1], size=n_samples, replace=True)
             sampled_input.append(values)
 
+        #The uniform-distrubution
+        elif item[0] == "uniform":
+            values = rng.uniform(low=item[1], high=item[2], size=n_samples)
+            sampled_input.append(values)
+
     #Calculation the samples
     return func(*sampled_input)
