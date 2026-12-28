@@ -1,0 +1,11 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "montecarlo"
+version = "0.1.0"
+description = "Mandatory project for DatF - building a Monte Carlo Uncertainty Propagation Package"
+requires-python = ">=3.10"
+
+authors = [{ name = "Nikolaj Vestrup Kristensen", email = "din_ku_mail@alumni.ku.dk" },]
