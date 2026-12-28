@@ -1,56 +1,37 @@
 from collections.abc import Callable
+from typing import Any
 import numpy as np
+from montecarlo.kinds import RandomInput
 
-def propagate(rng: np.random.Generator, inputs: list[tuple], func: Callable, n_samples: int = 10000) -> np.ndarray:
+
+def propagate(
+    rng: np.random.Generator,
+    inputs: list[RandomInput],
+    func: Callable[..., Any],
+    n_samples: int = 10000,
+) -> np.ndarray:
     """Propagate input uncertainties through a function using Monte Carlo sampling.
 
-    Generates `n_samples` random draws for each input specification, unpacks the
-    resulting arrays, and evaluates `func` element-wise across all samples.
+    For each Monte Carlo iteration, draws one sample from every input object
+    via its `.sample(rng)` method and evaluates `func` on those values.
 
     Args:
         rng: NumPy random number generator used for reproducible sampling.
-        inputs: List of input specification tuples. Each tuple's first element
-            specifies the input type:
-            - `("constant", value)`: Fixed numeric value repeated `n_samples` times.
-            - `("normal", mean, std)`: Normal distribution with mean and standard deviation.
-            - `("poisson", lam)`: Poisson distribution with rate parameter `lam`.
-            - `("empirical", data)`: Bootstrap resampling (with replacement) from `data`.
-            - `("uniform", low, high)`: Uniform distribution on `[low, high)`.
+        inputs: List of `RandomInput` objects (e.g., `Normal`, `Uniform`,
+            `Constant`, `Empirical`, `Model`).
         func: Callable representing the mathematical/physical model taking one
             argument per entry in `inputs` (in the same order).
-        n_samples: Number of Monte Carlo samples to generate. Defaults to 10000.
+        n_samples: Number of Monte Carlo iterations to run. Defaults to 10000.
 
     Returns:
-        np.ndarray: Array of length `n_samples` containing the propagated output values."""
-    
-    sampled_input = []
+        np.ndarray: Array of length `n_samples` containing the propagated outputs.
+    """
+    results = []
 
-    #For each input in the list, it will geneate a random number
-    for item in inputs:
-        #For the constant
-        if item[0] == "constant":
-            values = np.full(n_samples, item[1])
-            sampled_input.append(values)
+    for _ in range(n_samples):
+        # Draw one sample from each input object regardless of its specific class
+        sampled_values = [inp.sample(rng) for inp in inputs]
+        # Unpack the sampled values into the user's function and store the output
+        results.append(func(*sampled_values))
 
-        #For the normal-distrubution    
-        elif item[0] == "normal":
-            values = rng.normal(loc=item[1], scale=item[2], size=n_samples)
-            sampled_input.append(values)
-
-        #The poisson-distrubution
-        elif item[0] == "poisson":
-            values = rng.poisson(lam=item[1], size=n_samples)
-            sampled_input.append(values)
-
-        #The empirical
-        elif item[0] == "empirical":
-            values = rng.choice(item[1], size=n_samples, replace=True)
-            sampled_input.append(values)
-
-        #The uniform-distrubution
-        elif item[0] == "uniform":
-            values = rng.uniform(low=item[1], high=item[2], size=n_samples)
-            sampled_input.append(values)
-
-    #Calculation the samples
-    return func(*sampled_input)
+    return np.array(results)
