@@ -2,3 +2,4 @@
 **/*.egg-info/ # don't tack machine-specific package installation files
 .vscode/ # don't track project-specific VS Code settings
 .venv/
+MCpackage/
